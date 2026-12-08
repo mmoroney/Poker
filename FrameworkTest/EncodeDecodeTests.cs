@@ -13,9 +13,8 @@ namespace FrameworkTest
             void TestHand(Card c1, Card c2, Card c3, Card c4, Card c5, HandType expectedHandType, Rank[] expectedRanks)
             {
                 Card[] cards = new[] { c1, c2, c3, c4, c5 };
-                FiveCards five = new(cards);
 
-                int encoded = Encoder.Encode(five);
+                int encoded = Encoder.Encode(cards);
                 var decoded = Decoder.Decode((ushort)encoded);
 
                 Assert.AreEqual(expectedHandType, decoded.HandType);

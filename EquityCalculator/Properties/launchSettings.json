@@ -2,7 +2,7 @@
   "profiles": {
     "EquityCalculator": {
       "commandName": "Project",
-      "commandLineArgs": "--hands \"KcQdJh8s8c,AsAh2h3d3c\" --board \"AcTs9h\""
+      "commandLineArgs": "--hands \"AhTs8h5h5d2s,AsAc9d7s6c2d\"  --board \"3dJsJd5c\""
     }
   }
 }

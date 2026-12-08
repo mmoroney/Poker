@@ -260,14 +260,14 @@ namespace FrameworkTest
 
         private static void TestHand(Card card1, Card card2, Card card3, Card card4, Card card5, HandType handType)
         {
-            ushort hand = LookupTable.Lookup(new FiveCards(new Card[] { card1, card2, card3, card4, card5 }));
+            ushort hand = LookupTable.Lookup(new Card[] { card1, card2, card3, card4, card5 });
             Assert.AreEqual(handType, Decoder.Decode(hand).HandType);
         }
 
         private static void TestUnequalHandComparison(Card[] hand1, Card[] hand2)
         {
-            ushort hand1Value = LookupTable.Lookup(new FiveCards(hand1));
-            ushort hand2Value = LookupTable.Lookup(new FiveCards(hand2));
+            ushort hand1Value = LookupTable.Lookup(hand1);
+            ushort hand2Value = LookupTable.Lookup(hand2);
 
             Assert.IsTrue(hand1Value > hand2Value);
         }

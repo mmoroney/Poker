@@ -18,8 +18,7 @@ ushort[] encodedArray = new ushort[n];
 for (int i = 0; i < n; i++) {
     byte[] combo = BijectiveMapping.Decode(i, 5);
     Card[] cards = Array.ConvertAll(combo, c => new Card(c));
-    FiveCards five = new(cards);
-    ushort encoded = Encoder.Encode(five);
+    ushort encoded = Encoder.Encode(cards);
     encodedArray[i] = encoded;
     if (i % 100000 == 0) {
         Console.WriteLine($"Processed {i} hands");

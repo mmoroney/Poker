@@ -7,21 +7,20 @@ using System.Threading.Tasks;
 
 namespace Framework {
     public static class Encoder {
-        public static ushort Encode(FiveCards cards) {
-            Card[] cardArray = cards.GetCards();
+        public static ushort Encode(Card[] cards) {
             Dictionary<Rank, int> histogram = new();
-            Suit firstSuit = cardArray[0].Suit;
+            Suit firstSuit = cards[0].Suit;
             bool isFlush = true;
 
-            for (int i = 0; i < cardArray.Length; i++) {
-                Rank rank = cardArray[i].Rank;
+            for (int i = 0; i < cards.Length; i++) {
+                Rank rank = cards[i].Rank;
                 if (!histogram.TryGetValue(rank, out int count))
                     count = 0;
                 histogram[rank] = ++count;
-                isFlush &= cardArray[i].Suit == firstSuit;
+                isFlush &= cards[i].Suit == firstSuit;
             }
 
-            Rank[] sorted = Array.ConvertAll(cardArray, c => c.Rank);
+            Rank[] sorted = Array.ConvertAll(cards, c => c.Rank);
             Array.Sort(sorted, (a, b) => {
                 int count1 = histogram[a];
                 int count2 = histogram[b];
@@ -75,13 +74,11 @@ namespace Framework {
             return (ushort)(handType.Value << 12 | encodedRanks);
         }
 
-        public static byte? EncodeLow(FiveCards cards) {
-            Card[] cardArray = cards.GetCards();
-
+        public static byte? EncodeLow(Card[] cards) {
             HashSet<Rank> ranks = new();
-            byte[] lowRanks = new byte[cardArray.Length];
+            byte[] lowRanks = new byte[cards.Length];
 
-            foreach (Card card in cardArray) {
+            foreach (Card card in cards) {
                 Rank rank = card.Rank;
                 if (!rank.IsLowRank()) {
                     return null;

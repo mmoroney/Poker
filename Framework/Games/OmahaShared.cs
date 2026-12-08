@@ -26,12 +26,12 @@ namespace Framework.Games
         }
 
         private static IEnumerable<ushort> GetHighHands(Card[] board, Card[] holeCards) {
-            return GetCards(board, holeCards).Select(cards => LookupTable.Lookup(new FiveCards(cards)));
+            return GetCards(board, holeCards).Select(cards => LookupTable.Lookup(cards));
         }
 
         private static IEnumerable<byte> GetLowHands(Card[] board, Card[] holeCards) {
             foreach (Card[] cards in GetCards(board, holeCards)) {
-                byte? hand = Encoder.EncodeLow(new FiveCards(cards));
+                byte? hand = Encoder.EncodeLow(cards);
                 if (hand is not null) {
                     yield return (byte)hand;
                 }

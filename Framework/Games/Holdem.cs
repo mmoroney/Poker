@@ -18,7 +18,7 @@ namespace Framework.Games
 
             Card[] source = board.Concat(holeCards).ToArray();
             foreach (Card[] cards in Chooser.Choose(source, 5))
-                best = Math.Max(best, LookupTable.Lookup(new FiveCards(cards)));
+                best = Math.Max(best, LookupTable.Lookup(cards));
 
             return best;
         }

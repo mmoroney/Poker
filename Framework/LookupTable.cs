@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Combinatorics;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -22,8 +23,16 @@ namespace Framework {
         }
 
 
-        public static ushort Lookup(FiveCards cards) {
-            return table[cards.Value];
+        public static ushort Lookup(Card[] cards) {
+            if (cards.Length != 5) {
+                throw new ArgumentException("LookupTable.Lookup requires exactly 5 cards.", nameof(cards));
+            }
+
+            Card[] sorted = new Card[cards.Length];
+            Array.Copy(cards, 0, sorted, 0, cards.Length);
+            Array.Sort(sorted, (a, b) => a.Value.CompareTo(b.Value));
+
+            return table[BijectiveMapping.Encode(Array.ConvertAll(sorted, c => c.Value))];
         }
     }
 }

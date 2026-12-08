@@ -5,7 +5,7 @@ using System.CommandLine;
 using System.CommandLine.Invocation;
 using System.Linq;
 
-var handsOption = new Option<string>("--hands", "Comma-separated list of hands (required)") { IsRequired = true };
+  var handsOption = new Option<string>("--hands", "Comma-separated list of hands (required)") { IsRequired = true };
 var boardOption = new Option<string?>("--board", () => null, "Optional board (1-5 cards)");
 
 var root = new RootCommand("EquityCalculator") { handsOption, boardOption };

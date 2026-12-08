@@ -46,7 +46,7 @@ namespace FrameworkTest {
                 cards[i] = new Card(ranks[i - 1], ChooseRandom(allSuits));
             }
 
-            return LookupTable.Lookup(new FiveCards(cards));
+            return LookupTable.Lookup(cards);
         }
 
         public static ushort MakeTwoPair() {
@@ -64,7 +64,7 @@ namespace FrameworkTest {
 
             cards[4] = new Card(ranks[2], ChooseRandom(allSuits));
 
-            return LookupTable.Lookup(new FiveCards(cards));
+            return LookupTable.Lookup(cards);
         }
 
         public static ushort MakeThreeOfAKind() {
@@ -79,7 +79,7 @@ namespace FrameworkTest {
             cards[3] = new Card(ranks[1], ChooseRandom(allSuits));
             cards[4] = new Card(ranks[2], ChooseRandom(allSuits));
 
-            return LookupTable.Lookup(new FiveCards(cards));
+            return LookupTable.Lookup(cards);
         }
 
         public static ushort MakeFullHouse() {
@@ -95,7 +95,7 @@ namespace FrameworkTest {
                 cards[i] = new Card(ranks[1], suits[i]);
             }
 
-            return LookupTable.Lookup(new FiveCards(cards));
+            return LookupTable.Lookup(cards);
         }
 
         public static ushort MakeFourOfAKind() {
@@ -106,7 +106,7 @@ namespace FrameworkTest {
             }
 
             cards[4] = new Card(ranks[1], ChooseRandom(allSuits));
-            return LookupTable.Lookup(new FiveCards(cards));
+            return LookupTable.Lookup(cards);
         }
 
         public static ushort MakeStraightFlush() {
@@ -122,7 +122,7 @@ namespace FrameworkTest {
                 cards[i] = new Card(new Rank(value), suit);
             }
 
-            return LookupTable.Lookup(new FiveCards(cards));
+            return LookupTable.Lookup(cards);
         }
 
         public static byte MakeLowHand() {
@@ -133,7 +133,7 @@ namespace FrameworkTest {
                 cards[i] = new Card(ranks[i], ChooseRandom(allSuits));
             }
 
-            byte? lowHand = Framework.Encoder.EncodeLow(new FiveCards(cards));
+            byte? lowHand = Framework.Encoder.EncodeLow(cards);
 
             return lowHand ?? throw new InvalidOperationException();
         }
