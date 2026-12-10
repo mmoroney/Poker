@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Framework {
-    public readonly record struct HandType(byte Value) {
+    public readonly record struct HandType {
         public readonly static HandType HighCard = new(0);
         public readonly static HandType OnePair = new(1);
         public readonly static HandType TwoPair = new(2);
@@ -15,6 +15,21 @@ namespace Framework {
         public readonly static HandType FullHouse = new(6);
         public readonly static HandType FourOfAKind = new(7);
         public readonly static HandType StraightFlush = new(8);
+
+        private readonly byte _value;
+        public byte Value {
+            get => _value;
+            init {
+                if (value > 8) {
+                    throw new ArgumentOutOfRangeException(nameof(value), "HandType must be between 0 and 8.");
+                }
+                _value = value;
+            }
+        }
+
+        public HandType(byte value) {
+            Value = value;
+        }
 
         public override string ToString() =>
             Value switch {

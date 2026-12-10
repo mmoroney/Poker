@@ -7,9 +7,13 @@ using System.Threading.Tasks;
 namespace Framework {
     public static class Deck {
         public static Card[] Build(Card[][] hands, Card[] board) {
+            ArgumentNullException.ThrowIfNull(hands);
+            ArgumentNullException.ThrowIfNull(board);
+
             HashSet<Card> set = new();
 
             foreach (Card[] hand in hands) {
+                ArgumentNullException.ThrowIfNull(hand);
                 foreach (Card card in hand) {
                     if (set.Contains(card))
                         throw new ArgumentException(string.Format("Duplicate card {0}", card));

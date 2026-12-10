@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 namespace Framework {
     public static class Encoder {
         public static ushort Encode(Card[] cards) {
+            ValidateFiveCards(cards, nameof(Encode));
+
             Dictionary<Rank, int> histogram = new();
             Suit firstSuit = cards[0].Suit;
             bool isFlush = true;
@@ -75,6 +77,8 @@ namespace Framework {
         }
 
         public static byte? EncodeLow(Card[] cards) {
+            ValidateFiveCards(cards, nameof(EncodeLow));
+
             HashSet<Rank> ranks = new();
             byte[] lowRanks = new byte[cards.Length];
 
@@ -151,6 +155,13 @@ namespace Framework {
                 return 0;
 
             return (byte)(rank.Value + 1);
+        }
+
+        private static void ValidateFiveCards(Card[] cards, string methodName) {
+            ArgumentNullException.ThrowIfNull(cards);
+            if (cards.Length != 5) {
+                throw new ArgumentException($"Encoder.{methodName} requires exactly 5 cards.", nameof(cards));
+            }
         }
     }
 }

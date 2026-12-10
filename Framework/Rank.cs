@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Framework {
     [DebuggerDisplay("{ToString()}")]
-    public readonly record struct Rank(byte Value) {
+    public readonly record struct Rank {
         public static readonly Rank TWO = new(0);
         public static readonly Rank THREE = new(1);
         public static readonly Rank FOUR = new(2);
@@ -22,10 +22,26 @@ namespace Framework {
         public static readonly Rank KING = new(11);
         public static readonly Rank ACE = new(12);
 
-        public Rank(int value) : this((byte)value) {
+        private readonly byte _value;
+        public byte Value {
+            get => _value;
+            init {
+                if (value > 12) {
+                    throw new ArgumentOutOfRangeException(nameof(value), "Rank must be between 0 and 12.");
+                }
+                _value = value;
+            }
+        }
+
+        public Rank(byte value) {
+            Value = value;
+        }
+
+        public Rank(int value) {
             if (value < 0 || value > 12) {
                 throw new ArgumentOutOfRangeException(nameof(value), "Rank must be between 0 and 12.");
             }
+            _value = (byte)value;
         }
 
         public override string ToString() {

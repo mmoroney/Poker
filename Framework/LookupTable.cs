@@ -24,6 +24,7 @@ namespace Framework {
 
 
         public static ushort Lookup(Card[] cards) {
+            ArgumentNullException.ThrowIfNull(cards);
             if (cards.Length != 5) {
                 throw new ArgumentException("LookupTable.Lookup requires exactly 5 cards.", nameof(cards));
             }

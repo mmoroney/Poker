@@ -9,6 +9,7 @@ namespace Framework.Games
     public static class Holdem
     {
         public static Rational[] CalculateEquity(string partialBoard, string[] holeCards) {
+            ArgumentNullException.ThrowIfNull(holeCards);
             Card[][] holeCardsParsed = holeCards.Select(s => Parser.ParseHoleCards(s, 2)).ToArray();
             return Equity.CalculateHigh(Parser.ParsePartialBoard(partialBoard), holeCardsParsed, MakeHoldemHand);
         }

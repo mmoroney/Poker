@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 namespace Framework {
     internal static class Parser {
         public static Card[] ParseFullBoard(string s) {
+            ArgumentNullException.ThrowIfNull(s);
             if (s.Length != 10)
                 throw new ArgumentException(string.Format("A full board must contain exactly 5 cards. {0}", s), nameof(s));
 
@@ -14,18 +15,23 @@ namespace Framework {
         }
 
         public static Card[] ParsePartialBoard(string s) {
+            ArgumentNullException.ThrowIfNull(s);
             if (s.Length > 10)
                 throw new ArgumentException(string.Format("A board cannot contain more than 5 cards. {0}", s), nameof(s));
 
-            if (s.Length %2 != 0)
+            if (s.Length % 2 != 0)
                 throw new ArgumentException(string.Format("A board cannot contain partial cards. {0}", s), nameof(s));
 
             return ParseCards(s);
         }
 
         public static Card[] ParseHoleCards(string s, int expectedCount) {
+            ArgumentNullException.ThrowIfNull(s);
+            if (expectedCount < 0)
+                throw new ArgumentOutOfRangeException(nameof(expectedCount), "Expected card count cannot be negative.");
+
             if (s.Length != expectedCount * 2)
-                throw new ArgumentException(string.Format("There must be exactly {0} hole cards must contain exactly 6 cards. {1}", expectedCount, s), nameof(s));
+                throw new ArgumentException(string.Format("There must be exactly {0} hole cards. {1}", expectedCount, s), nameof(s));
 
             return ParseCards(s);
         }
