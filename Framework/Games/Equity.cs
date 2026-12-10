@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Framework.Games {
     internal static class Equity {
         public static Rational[] CalculateHigh(Card[] partialBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand) {
-            Card[] deck = Deck.Build(holeCards, partialBoard);
+            Card[] deck = ValidateAndBuildDeck(partialBoard, holeCards);
             Rational[] wins = Enumerable.Range(start: 0, count: holeCards.Length)
                 .Select(_ => Rational.Zero)
                 .ToArray();
@@ -25,13 +25,11 @@ namespace Framework.Games {
         }
 
         public static Rational[] CalculateHighLow(Card[] partialBoard, Card[][] holeCards) {
-            Card[] deck = Deck.Build(holeCards, partialBoard);
+            Card[] deck = ValidateAndBuildDeck(partialBoard, holeCards);
             Rational[] wins = Enumerable.Range(start: 0, count: holeCards.Length)
                 .Select(_ => Rational.Zero)
                 .ToArray();
 
-            Card[] board = new Card[5];
-            partialBoard.CopyTo(board, 0);
             int count = 0;
 
             foreach (Card[] fullBoard in GetFullBoards(deck, partialBoard)) {
@@ -44,6 +42,27 @@ namespace Framework.Games {
             }
 
             return wins.Select(i => i / count).ToArray();
+        }
+
+        private static Card[] ValidateAndBuildDeck(Card[] partialBoard, Card[][] holeCards) {
+            ArgumentNullException.ThrowIfNull(partialBoard);
+            ArgumentNullException.ThrowIfNull(holeCards);
+
+            if (holeCards.Length == 0)
+                throw new ArgumentException("At least one hand must be provided.", nameof(holeCards));
+
+            if (Array.Exists(holeCards, hand => hand is null))
+                throw new ArgumentException("Hole card arrays cannot be null.", nameof(holeCards));
+
+            if (partialBoard.Length > 5)
+                throw new ArgumentException("Board cannot contain more than 5 cards.", nameof(partialBoard));
+
+            Card[] deck = Deck.Build(holeCards, partialBoard);
+            int cardsNeeded = 5 - partialBoard.Length;
+            if (deck.Length < cardsNeeded)
+                throw new ArgumentException("Not enough cards remaining in the deck to complete the board.", nameof(holeCards));
+
+            return deck;
         }
 
         private static IEnumerable<Card[]> GetFullBoards(Card[] deck, Card[] partialBoard) {
