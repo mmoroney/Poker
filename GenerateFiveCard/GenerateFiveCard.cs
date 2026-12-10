@@ -1,8 +1,5 @@
 ﻿using Combinatorics;
 using Framework;
-using System.Xml.Serialization;
-using System;
-using System.IO;
 
 // Require an output path argument
 if (args.Length < 1) {

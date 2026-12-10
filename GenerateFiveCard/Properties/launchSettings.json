@@ -2,7 +2,8 @@
   "profiles": {
     "GenerateFiveCard": {
       "commandName": "Project",
-      "commandLineArgs": "C:\\Users\\MikeM\\source\\repos\\Poker\\Framework\\Data\\five_card.dat"
+      "commandLineArgs": "..\\Framework\\Data\\five_card.dat",
+      "workingDirectory": "$(ProjectDir)"
     }
   }
 }

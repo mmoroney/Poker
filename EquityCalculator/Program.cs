@@ -23,14 +23,14 @@ static void ValidateInputs(string handsValue, string? boardValue)
     string[] handStrings = handsValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     if (handStrings.Length < 2)
     {
-        Console.Error.WriteLine("Error: at least two hands must be supplied in --hands (comma-separated).);");
+        Console.Error.WriteLine("Error: at least two hands must be supplied in --hands (comma-separated).");
         Environment.Exit(1);
     }
 
     // parse each hand into Card[]
     List<Card[]> hands = new();
     int cardsPerHand = -1;
-    var globalSeen = new HashSet<int>(); // use Rank.Value*13+Suit.Value to detect duplicates
+    var globalSeen = new HashSet<Card>();
 
     for (int h = 0; h < handStrings.Length; h++)
     {
@@ -57,7 +57,7 @@ static void ValidateInputs(string handsValue, string? boardValue)
         }
 
         var cards = new Card[count];
-        var seen = new HashSet<int>();
+        var seen = new HashSet<Card>();
         for (int i = 0; i < count; i++)
         {
             string token = hs.Substring(i * 2, 2);
@@ -65,13 +65,12 @@ static void ValidateInputs(string handsValue, string? boardValue)
             {
                 var card = Card.Parse(token);
                 cards[i] = card;
-                int v = card.Rank.Value * 13 + card.Suit.Value;
-                if (!seen.Add(v))
+                if (!seen.Add(card))
                 {
                     Console.Error.WriteLine($"Duplicate card '{token}' within hand #{h + 1}.");
                     Environment.Exit(1);
                 }
-                if (!globalSeen.Add(v))
+                if (!globalSeen.Add(card))
                 {
                     Console.Error.WriteLine($"Duplicate card '{token}' across hands.");
                     Environment.Exit(1);
@@ -103,20 +102,19 @@ static void ValidateInputs(string handsValue, string? boardValue)
             Environment.Exit(1);
         }
 
-        var boardSeen = new HashSet<int>();
+        var boardSeen = new HashSet<Card>();
         for (int i = 0; i < boardCount; i++)
         {
             string token = boardParam.Substring(i * 2, 2);
             try
             {
                 var card = Card.Parse(token);
-                int v = card.Rank.Value * 13 + card.Suit.Value;
-                if (!boardSeen.Add(v))
+                if (!boardSeen.Add(card))
                 {
                     Console.Error.WriteLine($"Duplicate card '{token}' within board.");
                     Environment.Exit(1);
                 }
-                if (!globalSeen.Add(v))
+                if (!globalSeen.Add(card))
                 {
                     Console.Error.WriteLine($"Duplicate card '{token}' between board and hands.");
                     Environment.Exit(1);
