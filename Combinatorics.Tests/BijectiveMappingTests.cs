@@ -64,5 +64,43 @@ namespace Combinatorics.Tests
                 Assert.Equal(arr, decoded);
             }
         }
+
+        [Fact]
+        public void Encode_NullOrNonStrictlyIncreasing_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => BijectiveMapping.Encode(null!));
+            Assert.Throws<ArgumentException>(() => BijectiveMapping.Encode(new byte[] { 3, 3 }));
+            Assert.Throws<ArgumentException>(() => BijectiveMapping.Encode(new byte[] { 5, 2 }));
+        }
+
+        [Fact]
+        public void Decode_NegativeOrOutOfRange_ThrowsAndBoundaryRoundTrips()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(-1, 2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(0, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(1, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(256, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(BijectiveMapping.Choose(256, 2), 2));
+
+            Assert.Empty(BijectiveMapping.Decode(0, 0));
+
+            byte[] maxPair = BijectiveMapping.Decode(BijectiveMapping.Choose(256, 2) - 1, 2);
+            Assert.Equal(new byte[] { 254, 255 }, maxPair);
+            Assert.Equal(BijectiveMapping.Choose(256, 2) - 1, BijectiveMapping.Encode(maxPair));
+
+            byte[] maxInt5 = BijectiveMapping.Decode(int.MaxValue, 5);
+            Assert.Equal(int.MaxValue, BijectiveMapping.Encode(maxInt5));
+        }
+
+        [Fact]
+        public void Choose_IntermediateAndFinalOverflow_HandledCorrectly()
+        {
+            // Results fit in Int32 even though naive 32-bit intermediate c*(n-i) overflows.
+            Assert.Equal(1_037_158_320, BijectiveMapping.Choose(33, 15));
+            Assert.Equal(752_538_150, BijectiveMapping.Choose(52, 8));
+
+            // Result exceeds Int32.MaxValue (C(52, 9) = 3,679,075,400).
+            Assert.Throws<OverflowException>(() => BijectiveMapping.Choose(52, 9));
+        }
     }
 }
