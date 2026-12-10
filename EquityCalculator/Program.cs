@@ -88,15 +88,15 @@ static void ValidateInputs(string handsValue, string? boardValue)
     }
 
     // optional board validation
-    if (!string.IsNullOrWhiteSpace(boardValue))
+    string boardParam = string.IsNullOrWhiteSpace(boardValue) ? string.Empty : boardValue.Trim();
+    if (boardParam.Length > 0)
     {
-        string b = boardValue.Trim();
-        if (b.Length % 2 != 0)
+        if (boardParam.Length % 2 != 0)
         {
             Console.Error.WriteLine("Invalid board format.");
             Environment.Exit(1);
         }
-        int boardCount = b.Length / 2;
+        int boardCount = boardParam.Length / 2;
         if (boardCount < 1 || boardCount > 5)
         {
             Console.Error.WriteLine("Board must contain between 1 and 5 cards if supplied.");
@@ -106,7 +106,7 @@ static void ValidateInputs(string handsValue, string? boardValue)
         var boardSeen = new HashSet<int>();
         for (int i = 0; i < boardCount; i++)
         {
-            string token = b.Substring(i * 2, 2);
+            string token = boardParam.Substring(i * 2, 2);
             try
             {
                 var card = Card.Parse(token);
@@ -131,7 +131,6 @@ static void ValidateInputs(string handsValue, string? boardValue)
     }
 
     // perform equity calculation based on cards per hand
-    string boardParam = boardValue ?? string.Empty;
     Rational[] equities;
     string gameType;
 
