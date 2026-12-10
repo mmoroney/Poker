@@ -1,70 +1,109 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace Framework {
-    public struct Rational {
+    public readonly struct Rational : IEquatable<Rational>, IComparable<Rational> {
         public static readonly Rational Zero = new(0);
         public static readonly Rational One = new(1);
-        public int Numerator { get; private set; }
-        public int Denominator { get; private set; }
+        public long Numerator { get; }
+        public long Denominator { get; }
 
-        public Rational(int numerator = 0, int denominator = 1) {
-            if (numerator == 0)
+        public Rational(long numerator = 0, long denominator = 1) {
+            if (denominator == 0)
+                throw new ArgumentException("Denominator cannot be zero.", nameof(denominator));
+
+            if (numerator == 0) {
+                Numerator = 0;
                 Denominator = 1;
-            else if (denominator < 0) {
-                numerator *= -1;
-                denominator *= -1;
+                return;
             }
 
-            int gcd = GreatestCommonFactor(numerator, denominator);
+            if (denominator < 0) {
+                numerator = -numerator;
+                denominator = -denominator;
+            }
 
-            this.Numerator = numerator / gcd;
-            this.Denominator = denominator / gcd;
+            long gcd = GreatestCommonFactor(numerator, denominator);
+
+            Numerator = numerator / gcd;
+            Denominator = denominator / gcd;
         }
 
         public Rational GreatestCommonFactor(Rational rational)
-            => new(GreatestCommonFactor(this.Numerator, rational.Numerator), GreatestCommonFactor(this.Denominator, rational.Denominator));
+            => new(GreatestCommonFactor(Numerator, rational.Numerator), GreatestCommonFactor(Denominator, rational.Denominator));
 
-        public double Value => this.Numerator / (double)(this.Denominator);
+        public double Value => Numerator / (double)Denominator;
 
-        public static Rational operator +(Rational lhs, Rational rhs)
-            => new(lhs.Numerator * rhs.Denominator + lhs.Denominator * rhs.Numerator, lhs.Denominator * rhs.Denominator);
+        public static Rational operator +(Rational lhs, Rational rhs) {
+            long gcd = GreatestCommonFactor(lhs.Denominator, rhs.Denominator);
+            long d1 = lhs.Denominator / gcd;
+            long d2 = rhs.Denominator / gcd;
+            return new(lhs.Numerator * d2 + rhs.Numerator * d1, lhs.Denominator * d2);
+        }
 
-        public static Rational operator -(Rational lhs, Rational rhs)
-            => new(lhs.Numerator * rhs.Denominator - lhs.Denominator * rhs.Numerator, lhs.Denominator * rhs.Denominator);
+        public static Rational operator -(Rational lhs, Rational rhs) {
+            long gcd = GreatestCommonFactor(lhs.Denominator, rhs.Denominator);
+            long d1 = lhs.Denominator / gcd;
+            long d2 = rhs.Denominator / gcd;
+            return new(lhs.Numerator * d2 - rhs.Numerator * d1, lhs.Denominator * d2);
+        }
 
-        public static Rational operator *(Rational lhs, Rational rhs)
-            => new(lhs.Numerator * rhs.Numerator, lhs.Denominator * rhs.Denominator);
+        public static Rational operator *(Rational lhs, Rational rhs) {
+            long g1 = GreatestCommonFactor(lhs.Numerator, rhs.Denominator);
+            long g2 = GreatestCommonFactor(rhs.Numerator, lhs.Denominator);
+            return new((lhs.Numerator / g1) * (rhs.Numerator / g2), (lhs.Denominator / g2) * (rhs.Denominator / g1));
+        }
 
-        public static Rational operator /(Rational lhs, Rational rhs)
-            => new(lhs.Numerator * rhs.Denominator, lhs.Denominator * rhs.Numerator);
+        public static Rational operator /(Rational lhs, Rational rhs) {
+            if (rhs.Numerator == 0)
+                throw new DivideByZeroException();
 
-        public static Rational operator +(Rational lhs, int rhs)
+            long g1 = GreatestCommonFactor(lhs.Numerator, rhs.Numerator);
+            long g2 = GreatestCommonFactor(lhs.Denominator, rhs.Denominator);
+            return new((lhs.Numerator / g1) * (rhs.Denominator / g2), (lhs.Denominator / g2) * (rhs.Numerator / g1));
+        }
+
+        public static Rational operator +(Rational lhs, long rhs)
             => new(lhs.Numerator + lhs.Denominator * rhs, lhs.Denominator);
 
-        public static Rational operator -(Rational lhs, int rhs)
-            => new(lhs.Numerator - lhs.Denominator + rhs, lhs.Denominator);
+        public static Rational operator -(Rational lhs, long rhs)
+            => new(lhs.Numerator - lhs.Denominator * rhs, lhs.Denominator);
 
-        public static Rational operator *(Rational lhs, int rhs)
-            => new(lhs.Numerator * rhs, lhs.Denominator);
+        public static Rational operator *(Rational lhs, long rhs) {
+            long gcd = GreatestCommonFactor(lhs.Denominator, rhs);
+            return new(lhs.Numerator * (rhs / gcd), lhs.Denominator / gcd);
+        }
 
-        public static Rational operator /(Rational lhs, int rhs)
-            => new(lhs.Numerator, lhs.Denominator * rhs);
+        public static Rational operator /(Rational lhs, long rhs) {
+            if (rhs == 0)
+                throw new DivideByZeroException();
 
-        public static Rational operator +(int lhs, Rational rhs)
+            long gcd = GreatestCommonFactor(lhs.Numerator, rhs);
+            return new(lhs.Numerator / gcd, lhs.Denominator * (rhs / gcd));
+        }
+
+        public static Rational operator +(long lhs, Rational rhs)
             => new(lhs * rhs.Denominator + rhs.Numerator, rhs.Denominator);
 
-        public static Rational operator -(int lhs, Rational rhs)
-            => new(lhs * rhs.Denominator - lhs * rhs.Numerator, rhs.Denominator);
+        public static Rational operator -(long lhs, Rational rhs)
+            => new(lhs * rhs.Denominator - rhs.Numerator, rhs.Denominator);
 
-        public static Rational operator *(int lhs, Rational rhs)
-            => new(lhs * rhs.Numerator, rhs.Denominator);
+        public static Rational operator *(long lhs, Rational rhs) {
+            long gcd = GreatestCommonFactor(lhs, rhs.Denominator);
+            return new((lhs / gcd) * rhs.Numerator, rhs.Denominator / gcd);
+        }
 
-        public static Rational operator /(int lhs, Rational rhs)
-            => new(lhs * rhs.Denominator, rhs.Numerator);
+        public static Rational operator /(long lhs, Rational rhs) {
+            if (rhs.Numerator == 0)
+                throw new DivideByZeroException();
+
+            long gcd = GreatestCommonFactor(lhs, rhs.Numerator);
+            return new((lhs / gcd) * rhs.Denominator, rhs.Numerator / gcd);
+        }
 
         public static Rational operator -(Rational rhs)
             => new(-rhs.Numerator, rhs.Denominator);
@@ -76,15 +115,16 @@ namespace Framework {
             => !(lhs == rhs);
 
         public static bool operator >(Rational lhs, Rational rhs)
-            => lhs.Numerator * rhs.Denominator > rhs.Numerator * lhs.Denominator;
+            => Compare(lhs, rhs) > 0;
+
         public static bool operator >=(Rational lhs, Rational rhs)
-            => lhs == rhs || lhs > rhs;
+            => Compare(lhs, rhs) >= 0;
 
         public static bool operator <(Rational lhs, Rational rhs)
-            => rhs >= lhs;
+            => Compare(lhs, rhs) < 0;
 
         public static bool operator <=(Rational lhs, Rational rhs)
-            => rhs > lhs;
+            => Compare(lhs, rhs) <= 0;
 
         public static Rational Min(Rational lhs, Rational rhs)
             => lhs < rhs ? lhs : rhs;
@@ -92,29 +132,42 @@ namespace Framework {
         public static Rational Max(Rational lhs, Rational rhs)
             => lhs > rhs ? lhs : rhs;
 
+        public int CompareTo(Rational other)
+            => Compare(this, other);
+
+        private static int Compare(Rational lhs, Rational rhs) {
+            if (lhs.Numerator == rhs.Numerator && lhs.Denominator == rhs.Denominator)
+                return 0;
+
+            const long maxSafe = 3_037_000_499L; // floor(sqrt(long.MaxValue))
+            if (lhs.Numerator >= -maxSafe && lhs.Numerator <= maxSafe && lhs.Denominator <= maxSafe &&
+                rhs.Numerator >= -maxSafe && rhs.Numerator <= maxSafe && rhs.Denominator <= maxSafe) {
+                return (lhs.Numerator * rhs.Denominator).CompareTo(rhs.Numerator * lhs.Denominator);
+            }
+
+            return ((BigInteger)lhs.Numerator * rhs.Denominator).CompareTo((BigInteger)rhs.Numerator * lhs.Denominator);
+        }
+
+        public bool Equals(Rational other)
+            => this == other;
+
         public override string ToString() {
             StringBuilder builder = new();
-            builder.Append(this.Numerator);
-            if (this.Denominator != 1) {
+            builder.Append(Numerator);
+            if (Denominator != 1) {
                 builder.Append('/');
-                builder.Append(this.Denominator);
+                builder.Append(Denominator);
             }
             return builder.ToString();
         }
 
-        public override bool Equals(object? obj) {
-            if (obj is not Rational)
-                return false;
+        public override bool Equals(object? obj)
+            => obj is Rational rational && this == rational;
 
-            Rational rational = (Rational)obj;
-            return this == rational;
-        }
+        public override int GetHashCode()
+            => HashCode.Combine(Numerator, Denominator);
 
-        public override int GetHashCode() {
-            return this.Numerator.GetHashCode() ^ this.Denominator.GetHashCode();
-        }
-
-        private static int GreatestCommonFactor(int a, int b) {
+        private static long GreatestCommonFactor(long a, long b) {
             a = Math.Abs(a);
             b = Math.Abs(b);
 
@@ -128,7 +181,7 @@ namespace Framework {
                 (b, a) = (a, b);
 
             while (true) {
-                int mod = a % b;
+                long mod = a % b;
                 if (mod == 0)
                     return b;
 
