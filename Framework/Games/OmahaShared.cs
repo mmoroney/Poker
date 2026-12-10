@@ -20,7 +20,7 @@ namespace Framework.Games
             byte? bestLow = null;
 
             foreach (byte hand in GetLowHands(board, holeCards))
-                bestLow = (bestLow is null) ? hand : Math.Max((byte)bestLow, hand);
+                bestLow = (bestLow is null) ? hand : Math.Min((byte)bestLow, hand);
 
             return bestLow;
         }

@@ -90,7 +90,7 @@ namespace Framework.Games {
                 if (currentHand is null)
                     continue;
 
-                if (bestLow is null || currentHand > bestLow) {
+                if (bestLow is null || currentHand < bestLow) {
                     bestLow = currentHand;
                     winners.Clear();
                     winners.Add(i);
