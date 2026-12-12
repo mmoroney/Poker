@@ -15,11 +15,27 @@ namespace Framework.Games
         }
 
         private static ushort MakeHoldemHand(Card[] board, Card[] holeCards) {
-             ushort best = 0;
+            Span<Card> all = stackalloc Card[7];
+            board.CopyTo(all);
+            holeCards.CopyTo(all.Slice(5));
+            Span<Card> hand = stackalloc Card[5];
 
-            Card[] source = board.Concat(holeCards).ToArray();
-            foreach (Card[] cards in Chooser.Choose(source, 5))
-                best = Math.Max(best, LookupTable.Lookup(cards));
+            ushort best = 0;
+            for (int skip1 = 0; skip1 < 6; skip1++) {
+                for (int skip2 = skip1 + 1; skip2 < 7; skip2++) {
+                    int idx = 0;
+                    for (int i = 0; i < 7; i++) {
+                        if (i != skip1 && i != skip2) {
+                            hand[idx++] = all[i];
+                        }
+                    }
+
+                    ushort score = LookupTable.Lookup(hand[0], hand[1], hand[2], hand[3], hand[4]);
+                    if (score > best) {
+                        best = score;
+                    }
+                }
+            }
 
             return best;
         }

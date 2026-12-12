@@ -1,47 +1,48 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Framework.Games {
     internal static class Equity {
         public static Rational[] CalculateHigh(Card[] partialBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand) {
             Card[] deck = ValidateAndBuildDeck(partialBoard, holeCards);
-            Rational[] wins = Enumerable.Range(start: 0, count: holeCards.Length)
-                .Select(_ => Rational.Zero)
-                .ToArray();
-
+            int playerCount = holeCards.Length;
+            Rational[] wins = CreateZeroEquities(playerCount);
+            Rational[] shares = CreateShares(playerCount, denominatorScale: 1);
+            int[] winners = new int[playerCount];
             int count = 0;
 
-            foreach (Card[] fullBoard in GetFullBoards(deck, partialBoard)) {
+            foreach (Card[] fullBoard in Chooser.EnumerateBoards(deck, partialBoard)) {
                 count++;
-                Rational[] result = GetWinsHigh(fullBoard, holeCards, makeHand);
-                for (int i = 0; i < result.Length; i++)
-                    wins[i] = wins[i] + result[i];
+                int winnerCount = FindHighWinners(fullBoard, holeCards, makeHand, winners);
+                AddShares(wins, winners, winnerCount, shares[winnerCount]);
             }
 
-            return wins.Select(i => i / count).ToArray();
+            return NormalizeEquities(wins, count);
         }
 
         public static Rational[] CalculateHighLow(Card[] partialBoard, Card[][] holeCards) {
             Card[] deck = ValidateAndBuildDeck(partialBoard, holeCards);
-            Rational[] wins = Enumerable.Range(start: 0, count: holeCards.Length)
-                .Select(_ => Rational.Zero)
-                .ToArray();
-
+            int playerCount = holeCards.Length;
+            Rational[] wins = CreateZeroEquities(playerCount);
+            Rational[] fullPotShares = CreateShares(playerCount, denominatorScale: 1);
+            Rational[] halfPotShares = CreateShares(playerCount, denominatorScale: 2);
+            int[] highWinners = new int[playerCount];
+            int[] lowWinners = new int[playerCount];
             int count = 0;
 
-            foreach (Card[] fullBoard in GetFullBoards(deck, partialBoard)) {
+            foreach (Card[] fullBoard in Chooser.EnumerateBoards(deck, partialBoard)) {
                 count++;
-                Rational[] highResult = GetWinsHigh(fullBoard, holeCards, OmahaShared.MakeHighHand);
-                Rational[]? lowResult = GetWinsLow(fullBoard, holeCards);
+                FindHighLowWinners(fullBoard, holeCards, highWinners, out int highCount, lowWinners, out int lowCount);
 
-                for (int i = 0; i < holeCards.Length; i++)
-                    wins[i] = wins[i] + ((lowResult is null) ? highResult[i] : (highResult[i] + lowResult[i]) / 2);
+                if (lowCount == 0) {
+                    AddShares(wins, highWinners, highCount, fullPotShares[highCount]);
+                }
+                else {
+                    AddShares(wins, highWinners, highCount, halfPotShares[highCount]);
+                    AddShares(wins, lowWinners, lowCount, halfPotShares[lowCount]);
+                }
             }
 
-            return wins.Select(i => i / count).ToArray();
+            return NormalizeEquities(wins, count);
         }
 
         private static Card[] ValidateAndBuildDeck(Card[] partialBoard, Card[][] holeCards) {
@@ -65,73 +66,88 @@ namespace Framework.Games {
             return deck;
         }
 
-        private static IEnumerable<Card[]> GetFullBoards(Card[] deck, Card[] partialBoard) {
-            foreach (Card[] fullBoard in Chooser.Choose(deck, 5 - partialBoard.Length)) {
-                yield return partialBoard.Concat(fullBoard).ToArray();
+        private static Rational[] CreateZeroEquities(int playerCount) {
+            Rational[] wins = new Rational[playerCount];
+            Array.Fill(wins, Rational.Zero);
+            return wins;
+        }
+
+        private static Rational[] CreateShares(int playerCount, int denominatorScale) {
+            Rational[] shares = new Rational[playerCount + 1];
+            for (int k = 1; k <= playerCount; k++) {
+                shares[k] = new Rational(1, (long)k * denominatorScale);
+            }
+            return shares;
+        }
+
+        private static void AddShares(Rational[] wins, int[] winners, int winnerCount, Rational share) {
+            for (int k = 0; k < winnerCount; k++) {
+                wins[winners[k]] += share;
             }
         }
 
-        private static Rational[] GetWinsHigh(Card[] fullBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand) {
-            HashSet<int> winners = new();
+        private static Rational[] NormalizeEquities(Rational[] wins, int boardCount) {
+            for (int i = 0; i < wins.Length; i++) {
+                wins[i] /= boardCount;
+            }
+            return wins;
+        }
+
+        private static int FindHighWinners(Card[] fullBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand, int[] winners) {
+            int winnerCount = 0;
             ushort bestHand = 0;
 
             for (int i = 0; i < holeCards.Length; i++) {
                 ushort currentHand = makeHand(fullBoard, holeCards[i]);
                 if (currentHand > bestHand) {
                     bestHand = currentHand;
-                    winners.Clear();
-                    winners.Add(i);
+                    winners[0] = i;
+                    winnerCount = 1;
                 }
-                else if (currentHand == bestHand)
-                    winners.Add(i);
+                else if (currentHand == bestHand) {
+                    winners[winnerCount++] = i;
+                }
             }
 
-
-            Rational result = Rational.One / winners.Count;
-            Rational[] wins = Enumerable.Range(start: 0, count: holeCards.Length)
-                .Select(_ => Rational.Zero)
-                .ToArray();
-
-            for (int i = 0; i < holeCards.Length; i++) {
-                if (winners.Contains(i))
-                    wins[i] = result;
-            }
-
-            return wins;
+            return winnerCount;
         }
 
-        private static Rational[]? GetWinsLow(Card[] fullBoard, Card[][] holeCards) {
-            HashSet<int> winners = new();
+        private static void FindHighLowWinners(
+            Card[] fullBoard,
+            Card[][] holeCards,
+            int[] highWinners,
+            out int highCount,
+            int[] lowWinners,
+            out int lowCount) {
+            highCount = 0;
+            lowCount = 0;
+            ushort bestHigh = 0;
             byte? bestLow = null;
 
             for (int i = 0; i < holeCards.Length; i++) {
-                byte? currentHand = OmahaShared.MakeLowHand(fullBoard, holeCards[i]);
-                if (currentHand is null)
+                OmahaShared.MakeHighLowHands(fullBoard, holeCards[i], out ushort currentHigh, out byte? currentLow);
+
+                if (currentHigh > bestHigh) {
+                    bestHigh = currentHigh;
+                    highWinners[0] = i;
+                    highCount = 1;
+                }
+                else if (currentHigh == bestHigh) {
+                    highWinners[highCount++] = i;
+                }
+
+                if (currentLow is null)
                     continue;
 
-                if (bestLow is null || currentHand < bestLow) {
-                    bestLow = currentHand;
-                    winners.Clear();
-                    winners.Add(i);
+                if (bestLow is null || currentLow < bestLow) {
+                    bestLow = currentLow;
+                    lowWinners[0] = i;
+                    lowCount = 1;
                 }
-                else if (currentHand == bestLow)
-                    winners.Add(i);
+                else if (currentLow == bestLow) {
+                    lowWinners[lowCount++] = i;
+                }
             }
-
-            if (bestLow is null)
-                return null;
-
-            Rational result = Rational.One / winners.Count;
-            Rational[] wins = Enumerable.Range(start: 0, count: holeCards.Length)
-                .Select(_ => Rational.Zero)
-                .ToArray();
-
-            for (int i = 0; i < holeCards.Length; i++) {
-                if (winners.Contains(i))
-                    wins[i] = result;
-            }
-
-            return wins;
         }
     }
 }
