@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Framework.Games
 {
     public static class OmahaHighLow {
-        public static Rational[] CalculateEquity(string partialBoard, string[] holeCards) {
+        public static HighLowEquity[] CalculateEquity(string partialBoard, string[] holeCards) {
             ArgumentNullException.ThrowIfNull(holeCards);
             Card[][] holeCardsParsed = holeCards.Select(s => Parser.ParseHoleCards(s, 4)).ToArray();
             return Equity.CalculateHighLow(Parser.ParsePartialBoard(partialBoard), holeCardsParsed);

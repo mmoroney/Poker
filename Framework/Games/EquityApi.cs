@@ -5,17 +5,17 @@ namespace Framework.Games
 {
     public static class EquityApi
     {
-        public static Rational[] CalculateHoldem(string partialBoard, string[] holeCards)
+        public static HighEquity[] CalculateHoldem(string partialBoard, string[] holeCards)
         {
             return Holdem.CalculateEquity(partialBoard ?? string.Empty, holeCards);
         }
 
-        public static Rational[] CalculateOmahaHigh(string partialBoard, string[] holeCards)
+        public static HighEquity[] CalculateOmahaHigh(string partialBoard, string[] holeCards)
         {
             return OmahaHigh.CalculateEquity(partialBoard ?? string.Empty, holeCards);
         }
 
-        public static Rational[] CalculateOmahaHighLow(string partialBoard, string[] holeCards, int holeCount)
+        public static HighLowEquity[] CalculateOmahaHighLow(string partialBoard, string[] holeCards, int holeCount)
         {
             ArgumentNullException.ThrowIfNull(holeCards);
             if (holeCount < 2)

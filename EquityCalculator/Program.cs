@@ -1,4 +1,5 @@
 using Framework;
+using Framework.Games;
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -129,33 +130,44 @@ static void ValidateInputs(string handsValue, string? boardValue)
     }
 
     // perform equity calculation based on cards per hand
-    Rational[] equities;
     string gameType;
 
-    if (cardsPerHand == 2)
+    if (cardsPerHand == 2 || cardsPerHand == 4)
     {
-        gameType = "holdem";
-        equities = Framework.Games.EquityApi.CalculateHoldem(boardParam, handStrings);
-    }
-    else if (cardsPerHand == 4)
-    {
-        gameType = "omaha high";
-        equities = Framework.Games.EquityApi.CalculateOmahaHigh(boardParam, handStrings);
+        gameType = cardsPerHand == 2 ? "holdem" : "omaha high";
+        HighEquity[] equities = cardsPerHand == 2
+            ? Framework.Games.EquityApi.CalculateHoldem(boardParam, handStrings)
+            : Framework.Games.EquityApi.CalculateOmahaHigh(boardParam, handStrings);
+
+        Console.WriteLine(gameType);
+        if (!string.IsNullOrWhiteSpace(boardParam))
+            Console.WriteLine($"Board: {boardParam}");
+
+        for (int i = 0; i < handStrings.Length; i++)
+        {
+            HighEquity e = equities[i];
+            Console.WriteLine(
+                $"{handStrings[i]}: Equity {e.Equity.Value * 100.0:F2}% " +
+                $"(Win {e.Win.Value * 100.0:F2}%, Chop {e.Chop.Value * 100.0:F2}%, Lose {e.Lose.Value * 100.0:F2}%)");
+        }
     }
     else
     {
         gameType = "omaha high low";
-        equities = Framework.Games.EquityApi.CalculateOmahaHighLow(boardParam, handStrings, cardsPerHand);
-    }
+        HighLowEquity[] equities = Framework.Games.EquityApi.CalculateOmahaHighLow(boardParam, handStrings, cardsPerHand);
 
-    // output results
-    Console.WriteLine(gameType);
-    if (!string.IsNullOrWhiteSpace(boardParam))
-        Console.WriteLine($"Board: {boardParam}");
+        Console.WriteLine(gameType);
+        if (!string.IsNullOrWhiteSpace(boardParam))
+            Console.WriteLine($"Board: {boardParam}");
 
-    for (int i = 0; i < handStrings.Length; i++)
-    {
-        double pct = equities[i].Value * 100.0;
-        Console.WriteLine($"{handStrings[i]}: {pct:F2}%");
+        for (int i = 0; i < handStrings.Length; i++)
+        {
+            HighLowEquity e = equities[i];
+            Console.WriteLine(
+                $"{handStrings[i]}: Equity {e.Equity.Value * 100.0:F2}% " +
+                $"(High {e.HighEquity.Value * 100.0:F2}% [Scoop {e.HighScoop.Value * 100.0:F2}%, Tie {e.HighTie.Value * 100.0:F2}%], " +
+                $"Low {e.LowEquity.Value * 100.0:F2}% [Scoop {e.LowScoop.Value * 100.0:F2}%, Tie {e.LowTie.Value * 100.0:F2}%], " +
+                $"Pot [Scoop {e.Scoop.Value * 100.0:F2}%, Chop {e.Chop.Value * 100.0:F2}%, Lose {e.Lose.Value * 100.0:F2}%])");
+        }
     }
 }

@@ -1,48 +1,124 @@
 ﻿using System;
+using System.Numerics;
 
 namespace Framework.Games {
     internal static class Equity {
-        public static Rational[] CalculateHigh(Card[] partialBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand) {
+        public static HighEquity[] CalculateHigh(Card[] partialBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand) {
             Card[] deck = ValidateAndBuildDeck(partialBoard, holeCards);
             int playerCount = holeCards.Length;
-            Rational[] wins = CreateZeroEquities(playerCount);
+            Rational[] equities = CreateZeroRationals(playerCount);
             Rational[] shares = CreateShares(playerCount, denominatorScale: 1);
             int[] winners = new int[playerCount];
+            int[] winCounts = new int[playerCount];
+            int[] chopCounts = new int[playerCount];
             int count = 0;
 
             foreach (Card[] fullBoard in Chooser.EnumerateBoards(deck, partialBoard)) {
                 count++;
                 int winnerCount = FindHighWinners(fullBoard, holeCards, makeHand, winners);
-                AddShares(wins, winners, winnerCount, shares[winnerCount]);
+
+                if (winnerCount == 1) {
+                    int idx = winners[0];
+                    equities[idx] += Rational.One;
+                    winCounts[idx]++;
+                }
+                else {
+                    Rational share = shares[winnerCount];
+                    for (int k = 0; k < winnerCount; k++) {
+                        int idx = winners[k];
+                        equities[idx] += share;
+                        chopCounts[idx]++;
+                    }
+                }
             }
 
-            return NormalizeEquities(wins, count);
+            HighEquity[] results = new HighEquity[playerCount];
+            for (int i = 0; i < playerCount; i++) {
+                results[i] = new HighEquity(
+                    equities[i] / count,
+                    new Rational(winCounts[i], count),
+                    new Rational(chopCounts[i], count));
+            }
+
+            return results;
         }
 
-        public static Rational[] CalculateHighLow(Card[] partialBoard, Card[][] holeCards) {
+        public static HighLowEquity[] CalculateHighLow(Card[] partialBoard, Card[][] holeCards) {
             Card[] deck = ValidateAndBuildDeck(partialBoard, holeCards);
             int playerCount = holeCards.Length;
-            Rational[] wins = CreateZeroEquities(playerCount);
+            Rational[] totalEquities = CreateZeroRationals(playerCount);
+            Rational[] highEquities = CreateZeroRationals(playerCount);
+            Rational[] lowEquities = CreateZeroRationals(playerCount);
             Rational[] fullPotShares = CreateShares(playerCount, denominatorScale: 1);
             Rational[] halfPotShares = CreateShares(playerCount, denominatorScale: 2);
             int[] highWinners = new int[playerCount];
             int[] lowWinners = new int[playerCount];
+            int[] highScoopCounts = new int[playerCount];
+            int[] highTieCounts = new int[playerCount];
+            int[] lowScoopCounts = new int[playerCount];
+            int[] lowTieCounts = new int[playerCount];
+            int[] potScoopCounts = new int[playerCount];
+            int[] potChopCounts = new int[playerCount];
             int count = 0;
 
             foreach (Card[] fullBoard in Chooser.EnumerateBoards(deck, partialBoard)) {
                 count++;
-                FindHighLowWinners(fullBoard, holeCards, highWinners, out int highCount, lowWinners, out int lowCount);
+                FindHighLowWinners(
+                    fullBoard,
+                    holeCards,
+                    highWinners,
+                    out int highCount,
+                    out ulong highMask,
+                    lowWinners,
+                    out int lowCount,
+                    out ulong lowMask);
+
+                RecordHalfOutcomes(highEquities, highScoopCounts, highTieCounts, highWinners, highCount, fullPotShares[highCount]);
 
                 if (lowCount == 0) {
-                    AddShares(wins, highWinners, highCount, fullPotShares[highCount]);
+                    AddShares(totalEquities, highWinners, highCount, fullPotShares[highCount]);
+                    if (highCount == 1) {
+                        potScoopCounts[highWinners[0]]++;
+                    }
+                    else {
+                        IncrementCounts(potChopCounts, highWinners, highCount);
+                    }
                 }
                 else {
-                    AddShares(wins, highWinners, highCount, halfPotShares[highCount]);
-                    AddShares(wins, lowWinners, lowCount, halfPotShares[lowCount]);
+                    RecordHalfOutcomes(lowEquities, lowScoopCounts, lowTieCounts, lowWinners, lowCount, fullPotShares[lowCount]);
+                    AddShares(totalEquities, highWinners, highCount, halfPotShares[highCount]);
+                    AddShares(totalEquities, lowWinners, lowCount, halfPotShares[lowCount]);
+
+                    ulong anyMask = highMask | lowMask;
+                    if (highCount == 1 && lowCount == 1 && highWinners[0] == lowWinners[0]) {
+                        int scooper = highWinners[0];
+                        potScoopCounts[scooper]++;
+                        anyMask &= ~(1UL << scooper);
+                    }
+
+                    while (anyMask != 0) {
+                        int idx = BitOperations.TrailingZeroCount(anyMask);
+                        potChopCounts[idx]++;
+                        anyMask &= anyMask - 1;
+                    }
                 }
             }
 
-            return NormalizeEquities(wins, count);
+            HighLowEquity[] results = new HighLowEquity[playerCount];
+            for (int i = 0; i < playerCount; i++) {
+                results[i] = new HighLowEquity(
+                    totalEquities[i] / count,
+                    highEquities[i] / count,
+                    lowEquities[i] / count,
+                    new Rational(highScoopCounts[i], count),
+                    new Rational(highTieCounts[i], count),
+                    new Rational(lowScoopCounts[i], count),
+                    new Rational(lowTieCounts[i], count),
+                    new Rational(potScoopCounts[i], count),
+                    new Rational(potChopCounts[i], count));
+            }
+
+            return results;
         }
 
         private static Card[] ValidateAndBuildDeck(Card[] partialBoard, Card[][] holeCards) {
@@ -66,10 +142,10 @@ namespace Framework.Games {
             return deck;
         }
 
-        private static Rational[] CreateZeroEquities(int playerCount) {
-            Rational[] wins = new Rational[playerCount];
-            Array.Fill(wins, Rational.Zero);
-            return wins;
+        private static Rational[] CreateZeroRationals(int playerCount) {
+            Rational[] values = new Rational[playerCount];
+            Array.Fill(values, Rational.Zero);
+            return values;
         }
 
         private static Rational[] CreateShares(int playerCount, int denominatorScale) {
@@ -80,17 +156,32 @@ namespace Framework.Games {
             return shares;
         }
 
+        private static void RecordHalfOutcomes(
+            Rational[] equities,
+            int[] scoopCounts,
+            int[] tieCounts,
+            int[] winners,
+            int winnerCount,
+            Rational share) {
+            AddShares(equities, winners, winnerCount, share);
+            if (winnerCount == 1) {
+                scoopCounts[winners[0]]++;
+            }
+            else {
+                IncrementCounts(tieCounts, winners, winnerCount);
+            }
+        }
+
         private static void AddShares(Rational[] wins, int[] winners, int winnerCount, Rational share) {
             for (int k = 0; k < winnerCount; k++) {
                 wins[winners[k]] += share;
             }
         }
 
-        private static Rational[] NormalizeEquities(Rational[] wins, int boardCount) {
-            for (int i = 0; i < wins.Length; i++) {
-                wins[i] /= boardCount;
+        private static void IncrementCounts(int[] counts, int[] winners, int winnerCount) {
+            for (int k = 0; k < winnerCount; k++) {
+                counts[winners[k]]++;
             }
-            return wins;
         }
 
         private static int FindHighWinners(Card[] fullBoard, Card[][] holeCards, Func<Card[], Card[], ushort> makeHand, int[] winners) {
@@ -117,10 +208,14 @@ namespace Framework.Games {
             Card[][] holeCards,
             int[] highWinners,
             out int highCount,
+            out ulong highMask,
             int[] lowWinners,
-            out int lowCount) {
+            out int lowCount,
+            out ulong lowMask) {
             highCount = 0;
+            highMask = 0;
             lowCount = 0;
+            lowMask = 0;
             ushort bestHigh = 0;
             byte? bestLow = null;
 
@@ -131,9 +226,11 @@ namespace Framework.Games {
                     bestHigh = currentHigh;
                     highWinners[0] = i;
                     highCount = 1;
+                    highMask = 1UL << i;
                 }
                 else if (currentHigh == bestHigh) {
                     highWinners[highCount++] = i;
+                    highMask |= 1UL << i;
                 }
 
                 if (currentLow is null)
@@ -143,9 +240,11 @@ namespace Framework.Games {
                     bestLow = currentLow;
                     lowWinners[0] = i;
                     lowCount = 1;
+                    lowMask = 1UL << i;
                 }
                 else if (currentLow == bestLow) {
                     lowWinners[lowCount++] = i;
+                    lowMask |= 1UL << i;
                 }
             }
         }
