@@ -155,29 +155,31 @@ namespace FrameworkTest {
         }
 
         public static T ChooseRandom<T>(T[] values) {
+            ArgumentNullException.ThrowIfNull(values);
+            if (values.Length == 0) {
+                throw new ArgumentException("Values cannot be empty.", nameof(values));
+            }
             return values[random.Next(values.Length)];
         }
 
         public static T[] ChooseRandom<T>(T[] values, int count) {
+            ArgumentNullException.ThrowIfNull(values);
+            if (count < 0 || count > values.Length) {
+                throw new ArgumentOutOfRangeException(nameof(count), "Count must be between 0 and values.Length.");
+            }
+
             T[] result = new T[count];
-            ChooseRandom(values, 0, result, 0);
+            int resultIndex = 0;
+
+            for (int i = 0; i < values.Length && resultIndex < count; i++) {
+                int remaining = values.Length - i;
+                int needed = count - resultIndex;
+                if (random.Next(remaining) < needed) {
+                    result[resultIndex++] = values[i];
+                }
+            }
+
             return result;
-        }
-
-        private static void ChooseRandom<T>(T[] values, int valueIndex, T[] result, int resultIndex) {
-            int count = result.Length - resultIndex;
-            if (count == 0) {
-                return;
-            }
-
-            int remaining = values.Length - 1 - valueIndex;
-
-            if (random.Next(remaining) < count) {
-                result[resultIndex] = values[valueIndex];
-                resultIndex++;
-            }
-
-            ChooseRandom(values, valueIndex + 1, result, resultIndex);
         }
     }
 }
