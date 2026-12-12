@@ -138,6 +138,22 @@ namespace FrameworkTest {
             return lowHand ?? throw new InvalidOperationException();
         }
 
+        public static Card[] ParseCards(string cards) {
+            Card[] result = new Card[cards.Length / 2];
+            for (int i = 0; i < result.Length; i++) {
+                result[i] = Card.Parse(cards.Substring(i * 2, 2));
+            }
+            return result;
+        }
+
+        public static Rational ParseRational(string value) {
+            int slash = value.IndexOf('/');
+            if (slash < 0) {
+                return new Rational(long.Parse(value));
+            }
+            return new Rational(long.Parse(value.AsSpan(0, slash)), long.Parse(value.AsSpan(slash + 1)));
+        }
+
         public static T ChooseRandom<T>(T[] values) {
             return values[random.Next(values.Length)];
         }

@@ -6,28 +6,53 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace FrameworkTest {
     [TestClass]
     public class CoreTypesValidationTest {
-        [TestMethod]
-        public void Card_InvalidValuesAndStrings_Throw() {
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Card((byte)52));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Card(52));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Card(-1));
-            Assert.ThrowsException<ArgumentNullException>(() => Card.Parse(null!));
-            Assert.ThrowsException<ArgumentException>(() => Card.Parse("A"));
-            Assert.ThrowsException<ArgumentException>(() => Card.Parse("Asd"));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => Card.Parse("Xs"));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => Card.Parse("Ax"));
+        [DataTestMethod]
+        [DataRow(-1)]
+        [DataRow(52)]
+        public void Card_InvalidInt_ThrowsArgumentOutOfRange(int value) {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Card(value));
         }
 
         [TestMethod]
-        public void RankSuitAndHandType_InvalidByteOrInt_ThrowArgumentOutOfRange() {
+        public void Card_InvalidByteAndNullParse_Throw() {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Card((byte)52));
+            Assert.ThrowsException<ArgumentNullException>(() => Card.Parse(null!));
+        }
+
+        [DataTestMethod]
+        [DataRow("A")]
+        [DataRow("Asd")]
+        public void Card_ParseWrongLength_ThrowsArgumentException(string input) {
+            Assert.ThrowsException<ArgumentException>(() => Card.Parse(input));
+        }
+
+        [DataTestMethod]
+        [DataRow("Xs")]
+        [DataRow("Ax")]
+        public void Card_ParseInvalidRankOrSuit_ThrowsArgumentOutOfRange(string input) {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => Card.Parse(input));
+        }
+
+        [DataTestMethod]
+        [DataRow(-1)]
+        [DataRow(13)]
+        public void Rank_InvalidInt_ThrowsArgumentOutOfRange(int value) {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Rank(value));
+        }
+
+        [DataTestMethod]
+        [DataRow(-1)]
+        [DataRow(4)]
+        public void Suit_InvalidInt_ThrowsArgumentOutOfRange(int value) {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Suit(value));
+        }
+
+        [TestMethod]
+        public void RankSuitAndHandType_InvalidByteOrInit_ThrowArgumentOutOfRange() {
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Rank((byte)13));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Rank(13));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Rank(-1));
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Rank { Value = 13 });
 
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Suit((byte)4));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Suit(4));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Suit(-1));
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => new Suit { Value = 4 });
 
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => new HandType((byte)9));

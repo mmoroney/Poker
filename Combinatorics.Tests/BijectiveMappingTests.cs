@@ -48,38 +48,49 @@ namespace Combinatorics.Tests
             Assert.Equal(arr, decoded);
         }
 
-        [Fact]
-        public void EncodeDecode_Roundtrip_SomeLength3Vectors()
+        public static IEnumerable<object[]> Length3Vectors()
         {
-            var list = new List<byte[]>
-            {
-                L3_A,
-                L3_B,
-                L3_C
-            };
-            foreach (var arr in list)
-            {
-                int code = BijectiveMapping.Encode(arr);
-                var decoded = BijectiveMapping.Decode(code, arr.Length);
-                Assert.Equal(arr, decoded);
-            }
+            yield return new object[] { L3_A };
+            yield return new object[] { L3_B };
+            yield return new object[] { L3_C };
+        }
+
+        [Theory]
+        [MemberData(nameof(Length3Vectors))]
+        public void EncodeDecode_Roundtrip_ForLength3Vectors(byte[] arr)
+        {
+            int code = BijectiveMapping.Encode(arr);
+            var decoded = BijectiveMapping.Decode(code, arr.Length);
+            Assert.Equal(arr, decoded);
         }
 
         [Fact]
-        public void Encode_NullOrNonStrictlyIncreasing_Throws()
+        public void Encode_Null_ThrowsArgumentNullException()
         {
             Assert.Throws<ArgumentNullException>(() => BijectiveMapping.Encode(null!));
-            Assert.Throws<ArgumentException>(() => BijectiveMapping.Encode(new byte[] { 3, 3 }));
-            Assert.Throws<ArgumentException>(() => BijectiveMapping.Encode(new byte[] { 5, 2 }));
+        }
+
+        [Theory]
+        [InlineData(new byte[] { 3, 3 })]
+        [InlineData(new byte[] { 5, 2 })]
+        public void Encode_NonStrictlyIncreasing_ThrowsArgumentException(byte[] arr)
+        {
+            Assert.Throws<ArgumentException>(() => BijectiveMapping.Encode(arr));
+        }
+
+        [Theory]
+        [InlineData(-1, 2)]
+        [InlineData(0, -1)]
+        [InlineData(1, 0)]
+        [InlineData(256, 1)]
+        public void Decode_NegativeOrOutOfRange_ThrowsArgumentOutOfRange(int code, int length)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(code, length));
         }
 
         [Fact]
-        public void Decode_NegativeOrOutOfRange_ThrowsAndBoundaryRoundTrips()
+        public void Decode_BoundaryValues_RoundTripAndRejectOverflow()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(-1, 2));
-            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(0, -1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(1, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(256, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => BijectiveMapping.Decode(BijectiveMapping.Choose(256, 2), 2));
 
             Assert.Empty(BijectiveMapping.Decode(0, 0));
